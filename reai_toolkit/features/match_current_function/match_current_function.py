@@ -9,6 +9,11 @@ from reai_toolkit.utils.core.binary_ninja import list_all_analysis_functions
 import revengai
 import time
 
+DEFAULT_MIN_SIMILARITY = 80
+DEFAULT_RESULTS_PER_FUNCTION = 5
+MIN_RESULTS_PER_FUNCTION = 1
+MAX_RESULTS_PER_FUNCTION = 30
+
 class MatchCurrentFunction(MatchFeature):
     def __init__(self, config):
         super().__init__(config)
@@ -23,7 +28,7 @@ class MatchCurrentFunction(MatchFeature):
         try:
             log_info("RevEng.AI | Starting function matching")
 
-            similarity_threshold = options.get("similarity_threshold", 90)
+            similarity_threshold = options.get("similarity_threshold", DEFAULT_MIN_SIMILARITY)
             selected_collections_string = options.get("selected_collections", "")
             selected_collections = []
             selected_binaries_string = options.get("selected_binaries", "")
@@ -95,7 +100,7 @@ class MatchCurrentFunction(MatchFeature):
             start_body = revengai.StartMatchingForFunctionsInputBody.from_dict({
                 "function_ids": function_ids,
                 "filters": filters,
-                "results_per_function": 20,
+                "results_per_function": options.get("results_per_function", DEFAULT_RESULTS_PER_FUNCTION),
                 "min_similarity": similarity_threshold,
             })
 
@@ -131,23 +136,26 @@ class MatchCurrentFunction(MatchFeature):
                 matches_result = analysis_core_instance.get_functions_matches(function_ids=function_ids)
 
             matched_count = 0
-            for function_by_distance in (matches_result.matches or []):
+            source_and_matched_functions = [
+                (function_by_distance, matched_function)
+                for function_by_distance in (matches_result.matches or [])
+                for matched_function in function_by_distance.matched_functions
+            ]
+            for function_by_distance, matched_function in source_and_matched_functions:
                 try:
-                    if len(function_by_distance.matched_functions) == 0:
-                        continue
-                    log_info(f"RevEng.AI | Matched function: {function_by_distance.matched_functions[0]}")
+                    log_info(f"RevEng.AI | Matched function: {matched_function}")
                     line = {
                         "icon_path": f"{os.path.dirname(__file__)}/../../images/failed.png",
                         "icon_text": "Failed",
                         "source_function_id": function_by_distance.function_id,
-                        "matched_function_name": function_by_distance.matched_functions[0].function_name,
-                        "matched_mangled_name": function_by_distance.matched_functions[0].mangled_name,
+                        "matched_function_name": matched_function.function_name,
+                        "matched_mangled_name": matched_function.mangled_name,
                         "signature": "N/A",
-                        "matched_hash": function_by_distance.matched_functions[0].sha_256_hash,
-                        "matched_binary_name": function_by_distance.matched_functions[0].binary_name,
-                        "similarity": f"{(function_by_distance.matched_functions[0].similarity):.2f}%",
-                        "confidence": f"{(function_by_distance.matched_functions[0].confidence):.2f}%",
-                        "nearest_neighbor_id": function_by_distance.matched_functions[0].function_id,
+                        "matched_hash": matched_function.sha_256_hash,
+                        "matched_binary_name": matched_function.binary_name,
+                        "similarity": f"{(matched_function.similarity):.2f}%",
+                        "confidence": f"{(matched_function.confidence):.2f}%",
+                        "nearest_neighbor_id": matched_function.function_id,
                     }
 
                     func_addr = id_to_addr.get(function_by_distance.function_id)
@@ -176,7 +184,7 @@ class MatchCurrentFunction(MatchFeature):
                                 result["data"].append(line)
                             continue
 
-                    if function_by_distance.matched_functions[0].similarity < similarity_threshold:
+                    if matched_function.similarity < similarity_threshold:
                             line["error"] = "Function score is below confidence threshold"
                             log_info(f"RevEng.AI | Function score is below confidence threshold: {line}")
                     else:

@@ -128,3 +128,13 @@ def test_search_binaries_uses_v3_binaries_endpoint(mocker):
             "date": created_at.strftime("%m/%d/%Y %H:%M"),
         }
     ]
+
+
+def test_search_binaries_sends_plain_term_as_partial_name(mocker):
+    binaries_api = mocker.patch.object(revengai, "BinariesApi").return_value
+    binaries_api.v3_search_binaries.return_value = MagicMock(results=[])
+    feature = mf_mod.MatchFunctions(MagicMock())
+
+    feature._search_binaries(feature._parse_search_query("fdupes"))
+
+    assert binaries_api.v3_search_binaries.call_args.kwargs["partial_name"] == "fdupes"

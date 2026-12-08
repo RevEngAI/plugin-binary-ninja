@@ -3,10 +3,11 @@ from binaryninja import log_error, log_info
 from PySide6.QtGui import QPixmap, QColor, QIcon
 from PySide6.QtCore import Qt, QCoreApplication, QEvent, QRect, QSize
 from reai_toolkit.utils import create_progress_dialog, DataThread
-from PySide6.QtWidgets import QDialog, QVBoxLayout, QHBoxLayout, QPushButton, QLabel, QCheckBox, QMessageBox, QTableWidget, QHeaderView, QAbstractItemView, QTableWidgetItem, QGroupBox, QLineEdit, QGridLayout, QDoubleSpinBox, QWidget, QFrame, QTreeWidget, QTreeWidgetItem, QTreeWidgetItemIterator, QSpacerItem, QSizePolicy
+from PySide6.QtWidgets import QDialog, QVBoxLayout, QHBoxLayout, QPushButton, QLabel, QCheckBox, QMessageBox, QTableWidget, QHeaderView, QAbstractItemView, QTableWidgetItem, QGroupBox, QLineEdit, QGridLayout, QDoubleSpinBox, QSpinBox, QWidget, QFrame, QTreeWidget, QTreeWidgetItem, QTreeWidgetItemIterator, QSpacerItem, QSizePolicy
 from reai_toolkit.utils.ui.collections_popup import CollectionsPopup
 from reai_toolkit.utils.ui.binaries_popup import BinariesPopup
 from reai_toolkit.utils import create_cancellable_progress_dialog
+from reai_toolkit.features.match_current_function.match_current_function import DEFAULT_MIN_SIMILARITY, DEFAULT_RESULTS_PER_FUNCTION, MIN_RESULTS_PER_FUNCTION, MAX_RESULTS_PER_FUNCTION
 
 class MatchCurrentFunctionDialog(QDialog):
     def __init__(self, config, match_functions, bv, func):
@@ -44,8 +45,12 @@ class MatchCurrentFunctionDialog(QDialog):
         self.edit_binaries.setText(final_string)
     
 
+    def _window_title(self):
+        function = self.bv.get_functions_containing(self.func)[0]
+        return f"RevEng.AI: Function matching - {function.name} (0x{function.start:x})"
+
     def init_ui(self):
-        self.setWindowTitle("RevEng.AI: Function matching")
+        self.setWindowTitle(self._window_title())
         self.setMinimumSize(1000, 700)
         self.resize(1400, 950)
         self.selected_collections = []
@@ -146,10 +151,15 @@ class MatchCurrentFunctionDialog(QDialog):
         self.edit_similarity = QDoubleSpinBox()
         self.edit_similarity.setMinimum(0)
         self.edit_similarity.setMaximum(100)
-        self.edit_similarity.setValue(90)
+        self.edit_similarity.setValue(DEFAULT_MIN_SIMILARITY)
         self.edit_similarity.setSuffix("%")
         self.edit_similarity.setSingleStep(1)
         self.edit_similarity.setDecimals(0)
+
+        lbl_results_per_function = QLabel("Matches")
+        self.edit_results_per_function = QSpinBox()
+        self.edit_results_per_function.setRange(MIN_RESULTS_PER_FUNCTION, MAX_RESULTS_PER_FUNCTION)
+        self.edit_results_per_function.setValue(DEFAULT_RESULTS_PER_FUNCTION)
 
         lbl_debug_symbols = QLabel("Debug Symbols")
         self.edit_debug_symbols = QCheckBox("Enable")
@@ -181,9 +191,11 @@ class MatchCurrentFunctionDialog(QDialog):
         filter_grid_layout.addWidget(self.edit_similarity, 1, 1)
         filter_grid_layout.addWidget(lbl_debug_symbols, 1, 2)
         filter_grid_layout.addWidget(self.edit_debug_symbols, 1, 3)
+        filter_grid_layout.addWidget(lbl_results_per_function, 2, 0)
+        filter_grid_layout.addWidget(self.edit_results_per_function, 2, 1)
         filter_grid_layout.addWidget(lbl_datatypes, 2, 2)
         filter_grid_layout.addWidget(self.edit_datatypes, 2, 3)
-        filter_grid_layout.addWidget(button_clear_filters, 2, 0)
+        filter_grid_layout.addWidget(button_clear_filters, 3, 0)
         filter_group.setLayout(filter_grid_layout)
 
 
@@ -271,6 +283,7 @@ class MatchCurrentFunctionDialog(QDialog):
 
         options = {
             "similarity_threshold": self.edit_similarity.value(),
+            "results_per_function": self.edit_results_per_function.value(),
             "selected_collections": self.edit_collections.text(),
             "selected_binaries": self.edit_binaries.text(),
             "debug_symbols": self.edit_debug_symbols.isChecked(),
