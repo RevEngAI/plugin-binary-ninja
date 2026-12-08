@@ -38,6 +38,18 @@ class MatchFeature:
         errors = [m.text for m in messages if (getattr(m, "level", "") or "").upper() == "ERROR"]
         return "; ".join(errors or [messages[-1].text])
 
+    @staticmethod
+    def _debug_symbols_filters(options: Dict[str, Any]) -> Dict[str, Any]:
+        if not options.get("debug_symbols", False):
+            return {}
+        include_user_debug = options.get("user_debug_symbols", False)
+        # Multi-platform models filter on debug/include_user_debug, per-architecture models on debug_types
+        return {
+            "debug": True,
+            "include_user_debug": include_user_debug,
+            "debug_types": ["SYSTEM", "USER"] if include_user_debug else ["SYSTEM"],
+        }
+
 
     # Search collections/Binaries Process Functions
     def search_items(self, bv: BinaryView, options: Dict[str, Any]):

@@ -95,6 +95,7 @@ class MatchCurrentFunction(MatchFeature):
             filters = revengai.MatchFilters.from_dict({
                 "collection_ids": selected_collections or None,
                 "binary_ids": selected_binaries or None,
+                **self._debug_symbols_filters(options),
             })
 
             start_body = revengai.StartMatchingForFunctionsInputBody.from_dict({

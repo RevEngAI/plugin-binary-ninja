@@ -138,3 +138,47 @@ def test_search_binaries_sends_plain_term_as_partial_name(mocker):
     feature._search_binaries(feature._parse_search_query("fdupes"))
 
     assert binaries_api.v3_search_binaries.call_args.kwargs["partial_name"] == "fdupes"
+
+
+def _start_matching_body(mocker, options):
+    mocker.patch("time.sleep")
+    config = MagicMock()
+    config.get_analysis_id.return_value = 42
+
+    functions_api = mocker.patch.object(revengai, "FunctionsCoreApi").return_value
+    functions_api.list_analysis_functions.return_value.functions = []
+    functions_api.list_analysis_functions.return_value.total_count = 0
+
+    core_api = mocker.patch.object(revengai, "AnalysesCoreApi").return_value
+    status = MagicMock(step_index=1, steps_total=1)
+    status.status = revengai.BinaryTaskStatus.COMPLETED
+    core_api.get_analysis_function_matching_status.return_value = status
+    core_api.get_analysis_function_matches.return_value = MagicMock(matches=[])
+
+    mf_mod.MatchFunctions(config).match_functions(MagicMock(functions=[]), options)
+    return core_api.start_analysis_function_matching.call_args.args[1]
+
+
+@pytest.mark.parametrize(
+    "options, debug, include_user_debug, debug_types",
+    [
+        ({}, None, None, None),
+        ({"debug_symbols": True}, True, False, ["SYSTEM"]),
+        ({"debug_symbols": True, "user_debug_symbols": True}, True, True, ["SYSTEM", "USER"]),
+        ({"user_debug_symbols": True}, None, None, None),
+    ],
+)
+def test_match_functions_sends_debug_symbols_filters(mocker, options, debug, include_user_debug, debug_types):
+    filters = _start_matching_body(mocker, options).filters
+
+    assert filters.debug == debug
+    assert filters.include_user_debug == include_user_debug
+    assert filters.debug_types == debug_types
+
+
+def test_match_functions_sends_default_min_similarity(mocker):
+    assert _start_matching_body(mocker, {}).min_similarity == 80
+
+
+def test_match_functions_sends_requested_min_similarity(mocker):
+    assert _start_matching_body(mocker, {"similarity_threshold": 65}).min_similarity == 65

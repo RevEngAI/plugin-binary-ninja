@@ -7,6 +7,7 @@ from PySide6.QtWidgets import QDialog, QVBoxLayout, QHBoxLayout, QPushButton, QL
 from reai_toolkit.utils.ui.collections_popup import CollectionsPopup
 from reai_toolkit.utils.ui.binaries_popup import BinariesPopup
 from reai_toolkit.utils import create_cancellable_progress_dialog
+from reai_toolkit.features.match_current_function.match_current_function import DEFAULT_MIN_SIMILARITY
 
 class MatchFunctionsDialog(QDialog):
     def __init__(self, config, match_functions, bv):
@@ -140,18 +141,31 @@ class MatchFunctionsDialog(QDialog):
         self.edit_binaries.setObjectName("edit_binaries")
         self.edit_binaries.setPlaceholderText("Search Binaries")
 
-        lbl_confidence = QLabel("Confidence")
-        self.edit_confidence = QDoubleSpinBox()
-        self.edit_confidence.setMinimum(0)
-        self.edit_confidence.setMaximum(100)
-        self.edit_confidence.setValue(90)
-        self.edit_confidence.setSuffix("%")
-        self.edit_confidence.setSingleStep(1)
-        self.edit_confidence.setDecimals(0)
+        lbl_similarity = QLabel("Similarity")
+        self.edit_similarity = QDoubleSpinBox()
+        self.edit_similarity.setMinimum(0)
+        self.edit_similarity.setMaximum(100)
+        self.edit_similarity.setValue(DEFAULT_MIN_SIMILARITY)
+        self.edit_similarity.setSuffix("%")
+        self.edit_similarity.setSingleStep(1)
+        self.edit_similarity.setDecimals(0)
 
-        lbl_debug_symbols = QLabel("Debug Symbols")
-        self.edit_debug_symbols = QCheckBox("Enable")
+        lbl_debug_symbols = QLabel("Debug symbols")
+        self.edit_debug_symbols = QCheckBox("Only include functions with debug symbols")
         self.edit_debug_symbols.setChecked(False)
+
+        self.edit_user_debug_symbols = QCheckBox("Include user submitted debug symbols")
+        self.edit_user_debug_symbols.setEnabled(False)
+        self.edit_debug_symbols.toggled.connect(self.edit_user_debug_symbols.setEnabled)
+
+        debug_symbols_options = QWidget()
+        debug_symbols_layout = QVBoxLayout(debug_symbols_options)
+        debug_symbols_layout.setContentsMargins(0, 0, 0, 0)
+        debug_symbols_layout.addWidget(self.edit_debug_symbols)
+        user_debug_symbols_layout = QHBoxLayout()
+        user_debug_symbols_layout.setContentsMargins(20, 0, 0, 0)
+        user_debug_symbols_layout.addWidget(self.edit_user_debug_symbols)
+        debug_symbols_layout.addLayout(user_debug_symbols_layout)
 
         lbl_datatypes = QLabel("Generate Data Types")
         self.edit_datatypes = QCheckBox("Enable")
@@ -175,10 +189,10 @@ class MatchFunctionsDialog(QDialog):
         filter_grid_layout.addWidget(self.edit_collections, 0, 1)
         filter_grid_layout.addWidget(lbl_binaries, 0, 2)
         filter_grid_layout.addWidget(self.edit_binaries, 0, 3)
-        filter_grid_layout.addWidget(lbl_confidence, 1, 0)
-        filter_grid_layout.addWidget(self.edit_confidence, 1, 1)
+        filter_grid_layout.addWidget(lbl_similarity, 1, 0)
+        filter_grid_layout.addWidget(self.edit_similarity, 1, 1)
         filter_grid_layout.addWidget(lbl_debug_symbols, 1, 2)
-        filter_grid_layout.addWidget(self.edit_debug_symbols, 1, 3)
+        filter_grid_layout.addWidget(debug_symbols_options, 1, 3)
         filter_grid_layout.addWidget(lbl_datatypes, 2, 2)
         filter_grid_layout.addWidget(self.edit_datatypes, 2, 3)
         filter_grid_layout.addWidget(button_clear_filters, 2, 0)
@@ -268,10 +282,11 @@ class MatchFunctionsDialog(QDialog):
         QCoreApplication.processEvents() 
 
         options = {
-            "confidence_threshold": self.edit_confidence.value(),
+            "similarity_threshold": self.edit_similarity.value(),
             "selected_collections": self.edit_collections.text(),
             "selected_binaries": self.edit_binaries.text(),
             "debug_symbols": self.edit_debug_symbols.isChecked(),
+            "user_debug_symbols": self.edit_user_debug_symbols.isChecked(),
             "populate_table_function": self.populate_results_table
         }
         
@@ -371,9 +386,9 @@ class MatchFunctionsDialog(QDialog):
                 item = QTableWidgetItem(value)
                 item.setFlags(item.flags() & ~Qt.ItemIsEditable)
                 if field == "similarity" or field == "confidence":
-                    if float(value[:-1]) >= self.edit_confidence.value():
+                    if float(value[:-1]) >= self.edit_similarity.value():
                         item.setForeground(QColor(0, 255, 0))
-                    elif float(value[:-1]) >= self.edit_confidence.value() - 20.0:
+                    elif float(value[:-1]) >= self.edit_similarity.value() - 20.0:
                         item.setForeground(QColor(255, 255, 0))
                     else:
                         item.setForeground(QColor(255, 0, 0))

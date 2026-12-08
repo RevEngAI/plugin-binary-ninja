@@ -99,3 +99,20 @@ def test_match_current_function_returns_every_match(mocker):
     _, result = _run_matching(mocker, {}, [MagicMock(function_id=7, matched_functions=matched_functions)])
 
     assert [row["matched_function_name"] for row in result["data"]] == ["md5_process", "md5_init", "md5_finish"]
+
+
+@pytest.mark.parametrize(
+    "options, debug, include_user_debug, debug_types",
+    [
+        ({}, None, None, None),
+        ({"debug_symbols": True}, True, False, ["SYSTEM"]),
+        ({"debug_symbols": True, "user_debug_symbols": True}, True, True, ["SYSTEM", "USER"]),
+        ({"user_debug_symbols": True}, None, None, None),
+    ],
+)
+def test_match_current_function_sends_debug_symbols_filters(mocker, options, debug, include_user_debug, debug_types):
+    body, _ = _run_matching(mocker, options)
+
+    assert body.filters.debug == debug
+    assert body.filters.include_user_debug == include_user_debug
+    assert body.filters.debug_types == debug_types
