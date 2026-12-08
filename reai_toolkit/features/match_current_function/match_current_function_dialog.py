@@ -161,9 +161,22 @@ class MatchCurrentFunctionDialog(QDialog):
         self.edit_results_per_function.setRange(MIN_RESULTS_PER_FUNCTION, MAX_RESULTS_PER_FUNCTION)
         self.edit_results_per_function.setValue(DEFAULT_RESULTS_PER_FUNCTION)
 
-        lbl_debug_symbols = QLabel("Debug Symbols")
-        self.edit_debug_symbols = QCheckBox("Enable")
+        lbl_debug_symbols = QLabel("Debug symbols")
+        self.edit_debug_symbols = QCheckBox("Only include functions with debug symbols")
         self.edit_debug_symbols.setChecked(False)
+
+        self.edit_user_debug_symbols = QCheckBox("Include user submitted debug symbols")
+        self.edit_user_debug_symbols.setEnabled(False)
+        self.edit_debug_symbols.toggled.connect(self.edit_user_debug_symbols.setEnabled)
+
+        debug_symbols_options = QWidget()
+        debug_symbols_layout = QVBoxLayout(debug_symbols_options)
+        debug_symbols_layout.setContentsMargins(0, 0, 0, 0)
+        debug_symbols_layout.addWidget(self.edit_debug_symbols)
+        user_debug_symbols_layout = QHBoxLayout()
+        user_debug_symbols_layout.setContentsMargins(20, 0, 0, 0)
+        user_debug_symbols_layout.addWidget(self.edit_user_debug_symbols)
+        debug_symbols_layout.addLayout(user_debug_symbols_layout)
 
         lbl_datatypes = QLabel("Generate Data Types")
         self.edit_datatypes = QCheckBox("Enable")
@@ -190,7 +203,7 @@ class MatchCurrentFunctionDialog(QDialog):
         filter_grid_layout.addWidget(lbl_similarity, 1, 0)
         filter_grid_layout.addWidget(self.edit_similarity, 1, 1)
         filter_grid_layout.addWidget(lbl_debug_symbols, 1, 2)
-        filter_grid_layout.addWidget(self.edit_debug_symbols, 1, 3)
+        filter_grid_layout.addWidget(debug_symbols_options, 1, 3)
         filter_grid_layout.addWidget(lbl_results_per_function, 2, 0)
         filter_grid_layout.addWidget(self.edit_results_per_function, 2, 1)
         filter_grid_layout.addWidget(lbl_datatypes, 2, 2)
@@ -287,6 +300,7 @@ class MatchCurrentFunctionDialog(QDialog):
             "selected_collections": self.edit_collections.text(),
             "selected_binaries": self.edit_binaries.text(),
             "debug_symbols": self.edit_debug_symbols.isChecked(),
+            "user_debug_symbols": self.edit_user_debug_symbols.isChecked(),
             "function": self.func
         }
         

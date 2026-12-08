@@ -223,7 +223,7 @@ def test_create_metadata_has_plugin_fields():
 
 
 def test_match_filters_has_plugin_fields():
-    assert {"collection_ids", "binary_ids", "debug_types"} <= set(
+    assert {"collection_ids", "binary_ids", "debug", "include_user_debug", "debug_types"} <= set(
         revengai.MatchFilters.model_fields
     )
 

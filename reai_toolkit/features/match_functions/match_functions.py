@@ -6,6 +6,7 @@ from libbs.decompilers.binja.interface import BinjaInterface
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from reai_toolkit.utils import MatchFeature, rename_function as rename_function_util, apply_data_types as apply_data_types_util
 from reai_toolkit.utils.core.binary_ninja import list_all_analysis_functions
+from reai_toolkit.features.match_current_function.match_current_function import DEFAULT_MIN_SIMILARITY
 import revengai
 import time
 
@@ -23,7 +24,7 @@ class MatchFunctions(MatchFeature):
         try:
             log_info("RevEng.AI | Starting function matching")
 
-            confidence_threshold = options.get("confidence_threshold", 90)
+            similarity_threshold = options.get("similarity_threshold", DEFAULT_MIN_SIMILARITY)
             selected_collections_string = options.get("selected_collections", "")
             selected_collections = []
             selected_binaries_string = options.get("selected_binaries", "")
@@ -40,7 +41,7 @@ class MatchFunctions(MatchFeature):
             log_info(f"RevEng.AI | Selected collections: {selected_collections}")
             log_info(f"RevEng.AI | Selected binaries: {selected_binaries}")
 
-            log_info(f"RevEng.AI | Confidence threshold: {confidence_threshold}")
+            log_info(f"RevEng.AI | Similarity threshold: {similarity_threshold}")
             log_info(f"RevEng.AI | Debug symbols: {debug_symbols}")
 
             analysis_id = self.config.get_analysis_id(bv)
@@ -86,10 +87,11 @@ class MatchFunctions(MatchFeature):
             filters = revengai.MatchFilters.from_dict({
                 "collection_ids": selected_collections or None,
                 "binary_ids": selected_binaries or None,
+                **self._debug_symbols_filters(options),
             })
 
             start_body = revengai.StartMatchingForAnalysisInputBody.from_dict({
-                "min_similarity": 0,
+                "min_similarity": similarity_threshold,
                 "filters": filters,
                 "results_per_function": 1,
             })
@@ -178,7 +180,7 @@ class MatchFunctions(MatchFeature):
                                 result["data"].append(line)
                             continue
 
-                    if function_by_distance.matched_functions[0].confidence < confidence_threshold:
+                    if function_by_distance.matched_functions[0].similarity < similarity_threshold:
                             line["error"] = "Function score is below confidence threshold"
                             log_info(f"RevEng.AI | Function score is below confidence threshold: {line}")
                     else:
