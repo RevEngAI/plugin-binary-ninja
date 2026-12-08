@@ -133,7 +133,7 @@ class MatchFeature:
             with self.config.create_api_client() as api_client:
                 api_instance = revengai.BinariesApi(api_client)
                 api_response = api_instance.v3_search_binaries(
-                    partial_name = query.get("binary_name") , 
+                    partial_name = query.get("binary_name") or query.get("query"),
                     partial_sha256 = query.get("sha_256_hash"), 
                     tags = query.get("tags"), 
                     model_name = query.get("model_name"),
