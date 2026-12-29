@@ -74,12 +74,8 @@ def test_api_key_is_sent_unprefixed(config):
     assert headers["Authorization"] == "secret-key"
 
 
-def test_get_me_declares_bearer_auth_only(config):
-    """GET /v2/iam/me is the one operation this plugin calls that declares
-    bearerAuth alone, so it gets no Authorization header and the tier lookup
-    401s. get_user_tier treats that as non-fatal. Tracked separately: the fix
-    has to scope bearer credentials to this call, not the whole client."""
-    assert _auth_settings_for(revengai.IAMUsersApi, "_get_me_serialize") == ["bearerAuth"]
+def test_get_me_accepts_api_key(config):
+    assert _auth_settings_for(revengai.IAMUsersApi, "_get_me_serialize") == ["APIKey", "bearerAuth"]
 
 
 def test_check_auth_true_when_get_config_succeeds(config, mocker):
